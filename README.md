@@ -64,7 +64,7 @@ Settings are saved to `%APPDATA%\SynergyTouchpadScroll\settings.json`.
 You need the [.NET 11 SDK](https://dotnet.microsoft.com/download) on Windows.
 
 ```powershell
-git clone https://github.com/<your-username>/SynergyTouchpadScroll.git
+git clone https://github.com/MichaelNdudim/SynergyTouchpadScroll.git
 cd SynergyTouchpadScroll
 dotnet run --project src
 
