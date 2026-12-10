@@ -1,0 +1,18 @@
+# Build output (contains machine-specific paths, never commit)
+bin/
+obj/
+publish/
+
+# IDE / editor
+.vs/
+.vscode/
+.idea/
+*.user
+*.suo
+
+# Local settings
+settings.json
+
+# OS junk
+Thumbs.db
+.DS_Store
