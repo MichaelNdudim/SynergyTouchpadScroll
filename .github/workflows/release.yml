@@ -1,0 +1,40 @@
+# Builds a ready-to-run .exe and attaches it to a GitHub Release
+# whenever you push a version tag such as v1.0.0.
+name: Build and release
+
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: "11.0.x"
+
+      - name: Publish single-file exe (no .NET install needed)
+        run: >
+          dotnet publish src/SynergyTouchpadScroll.csproj
+          -c Release -r win-x64 --self-contained true
+          -p:PublishSingleFile=true
+          -p:IncludeNativeLibrariesForSelfExtract=true
+          -o publish
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: SynergyTouchpadScroll-win-x64
+          path: publish/SynergyTouchpadScroll.exe
+
+      - name: Attach exe to the release
+        if: startsWith(github.ref, 'refs/tags/')
+        uses: softprops/action-gh-release@v2
+        with:
+          files: publish/SynergyTouchpadScroll.exe
