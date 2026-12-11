@@ -5,5 +5,19 @@
     <UseWindowsForms>true</UseWindowsForms>
     <ImplicitUsings>enable</ImplicitUsings>
     <Nullable>enable</Nullable>
+
+    <!-- Icon shown on the .exe in Explorer and the taskbar -->
+    <ApplicationIcon>app.ico</ApplicationIcon>
+
+    <!-- Shown in the .exe's Properties > Details tab -->
+    <Product>Synergy Magic Trackpad Bridge</Product>
+    <AssemblyTitle>Synergy Magic Trackpad Bridge</AssemblyTitle>
+    <Description>Magic Trackpad scrolling and gestures over Synergy, Deskflow and Barrier</Description>
+    <Version>1.1.0</Version>
   </PropertyGroup>
+
+  <ItemGroup>
+    <!-- Same icon, loaded at runtime for the tray and settings window -->
+    <EmbeddedResource Include="app.ico" LogicalName="SynergyTouchpadScroll.app.ico" />
+  </ItemGroup>
 </Project>
