@@ -20,9 +20,23 @@ Currently supports two-finger scroll only. Other gestures (pinch, three-finger s
 ## Requirements
 
 - Windows 10 or 11 on the computer the trackpad is connected to (the Synergy server)
-- An Apple Magic Trackpad running the free, open-source **[mac-precision-touchpad](https://github.com/imbushuo/mac-precision-touchpad)** driver by imbushuo. It makes the trackpad appear in Windows as a Precision Touchpad (it shows up in Device Manager as *Apple Precision Touch Device*), and this app reads that driver's touch reports. Install it first and check that two-finger scrolling works on Windows.
-  - Other trackpads and drivers (including Magic Utilities) haven't been tested and may report touches differently.
+- An Apple Magic Trackpad connected over **Bluetooth**, using **Apple's own Precision Trackpad driver** (`ApplePrecisionTrackpadBluetooth`, version 6.1.8000.6). It's free and comes from Apple: see [Installing Apple's trackpad driver](#installing-apples-trackpad-driver) below. In Device Manager it shows up as **Apple Bluetooth Precision Trackpad**.
+  - This app reads that driver's touch data directly. Other drivers (Magic Utilities, the open-source mac-precision-touchpad driver) haven't been tested and may send touches in a different format.
 - Synergy, Deskflow or Barrier, already set up and sharing your mouse
+
+## Installing Apple's trackpad driver
+
+Apple doesn't offer this driver as a separate download: it's inside the **Boot Camp 6.1.19** update for Windows. You don't need a Mac running Windows to use it. The update file is just a container, and you only install the one trackpad driver from inside it. *This project doesn't redistribute Apple's driver files, so get them from Apple.*
+
+1. **If you use Magic Utilities, uninstall it first** (Settings → Apps), then restart. Two trackpad drivers will conflict.
+2. **Pair the Magic Trackpad over Bluetooth before installing the driver.** On some Windows 11 PCs, pairing with the driver already installed connects for a moment and then drops. If that happens, remove the driver in Device Manager, pair, then install it again.
+3. Install [7-Zip](https://www.7-zip.org).
+4. Download Apple's Boot Camp 6.1.19 update, `AppleBcUpdate.exe`, from Apple's own download server:
+   `https://swcdn.apple.com/content/downloads/03/60/041-96205/61hhcnj7q5dxosc171ytixty20vuqg0r0n/AppleBcUpdate.exe`
+   - **Don't run it.** Right-click → **7-Zip → Extract to "AppleBcUpdate\\"**.
+   - If that link ever stops working, [Brigadier](https://github.com/timsutton/brigadier) downloads Boot Camp packages directly from Apple, and on an Intel Mac, **Boot Camp Assistant → Action → Download Windows Support Software** gets them too.
+5. In the extracted folder, open `ApplePrecisionTrackpadBluetooth`, right-click **`ApplePrecisionTrackpadBluetooth.inf` → Install**. (Or, in an admin Command Prompt: `pnputil /add-driver ApplePrecisionTrackpadBluetooth.inf /install`.)
+6. Open **Device Manager → Human Interface Devices** and check that **Apple Bluetooth Precision Trackpad** is listed. Then go to **Settings → Bluetooth & devices → Touchpad** and check that two-finger scrolling works in Windows before you run this app.
 
 ## Install
 
@@ -79,10 +93,6 @@ Issues and pull requests are welcome, especially:
 - Support for more gestures (pinch-to-zoom, three-finger swipes)
 - Support for other trackpads and drivers
 - A proper tray icon
-
-## Credits
-
-- [imbushuo/mac-precision-touchpad](https://github.com/imbushuo/mac-precision-touchpad): the driver that makes the Magic Trackpad a Precision Touchpad on Windows. This app wouldn't be possible without it.
 
 ## License
 
