@@ -1,28 +1,40 @@
-# Synergy Touchpad Scroll Bridge
+# Synergy Magic Trackpad Bridge
 
-**Two-finger trackpad scrolling across Synergy, Deskflow and Barrier: free and open source, with no subscription.**
+**Real Magic Trackpad scrolling and gestures across Synergy, Deskflow and Barrier: free and open source, with no subscription.**
 
-If a Windows PC with a trackpad (for example an Apple Magic Trackpad) is your Synergy *server*, you've probably noticed that two-finger scrolling works fine on Windows but does nothing once your cursor moves to the other computer (such as a MacBook). Synergy forwards classic mouse-wheel events, but it doesn't pass Windows Precision Touchpad gestures through.
+If a Windows PC with an Apple Magic Trackpad is your Synergy *server*, you've probably noticed that two-finger scrolling works fine on Windows but does nothing once your cursor moves to your Mac. Synergy forwards cursor movement, clicks and classic mouse-wheel events, but it drops Windows Precision Touchpad scrolling and multi-touch gestures.
 
-This small tray app fixes that. It watches the trackpad's two-finger movement and, **only while your cursor is on the remote machine**, turns it into ordinary mouse-wheel events, which Synergy forwards as usual.
+This small tray app fixes that. It reads the trackpad's raw multi-touch data on Windows and, **only while your cursor is on the Mac**, sends your scrolling and gestures across. Native Windows scrolling is never touched.
+
+## Two modes
+
+| | **Mac Companion mode** (recommended) | **Wheel fallback mode** |
+|---|---|---|
+| Needs anything on the Mac? | Yes: the small `mac_receiver.py` script | No |
+| Scrolling | Smooth, pixel-precise, with momentum | Mouse-wheel steps, forwarded by Synergy |
+| Pinch-to-zoom, 3-finger swipes | ✅ | ❌ |
+| Works with a non-Mac client | ❌ | ✅ |
 
 ## Features
 
-- ✅ Two-finger vertical **and** horizontal scrolling on the remote computer
-- ✅ Pauses itself automatically when your cursor is back on Windows, so it never doubles up your local scrolling
-- ✅ Adjustable scroll speed and smoothness
-- ✅ Separate inversion toggles for vertical ("natural") and horizontal scrolling
-- ✅ Lives quietly in the system tray
-- ✅ Works with **Synergy**, **Deskflow** and **Barrier**
-
-Currently supports two-finger scroll only. Other gestures (pinch, three-finger swipe and so on) may come later if there's interest: open an issue or a pull request.
+- **Auto-pause on Windows.** Detects whether your cursor is on Windows or the Mac, so local scrolling is never doubled.
+- **Pixel-precise scrolling** calibrated to real finger travel, with an optional acceleration curve: slow movements for reading, fast flicks to jump.
+- **Momentum.** The page keeps gliding after you lift your fingers, with adjustable length.
+- **Gestures** (Companion mode):
+  - 2-finger pinch to zoom (`Cmd +` / `Cmd -`)
+  - 3-finger swipe left/right to switch Spaces
+  - 3-finger swipe up/down for Mission Control / App Exposé
+- **Tray app with live settings.** Changes apply instantly.
+- **Start with Windows**, optionally minimized to the tray.
+- Works with **Synergy**, **Deskflow** and **Barrier**.
 
 ## Requirements
 
-- Windows 10 or 11 on the computer the trackpad is connected to (the Synergy server)
+- Windows 10 or 11 on the PC the trackpad is paired with (the Synergy server)
 - An Apple Magic Trackpad connected over **Bluetooth**, using **Apple's own Precision Trackpad driver** (`ApplePrecisionTrackpadBluetooth`, version 6.1.8000.6). It's free and comes from Apple: see [Installing Apple's trackpad driver](#installing-apples-trackpad-driver) below. In Device Manager it shows up as **Apple Bluetooth Precision Trackpad**.
   - This app reads that driver's touch data directly. Other drivers (Magic Utilities, the open-source mac-precision-touchpad driver) haven't been tested and may send touches in a different format.
-- Synergy, Deskflow or Barrier, already set up and sharing your mouse
+- Synergy, Deskflow or Barrier, already sharing your mouse
+- For Companion mode: a Mac with Python 3
 
 ## Installing Apple's trackpad driver
 
@@ -38,40 +50,59 @@ Apple doesn't offer this driver as a separate download: it's inside the **Boot C
 5. In the extracted folder, open `ApplePrecisionTrackpadBluetooth`, right-click **`ApplePrecisionTrackpadBluetooth.inf` → Install**. (Or, in an admin Command Prompt: `pnputil /add-driver ApplePrecisionTrackpadBluetooth.inf /install`.)
 6. Open **Device Manager → Human Interface Devices** and check that **Apple Bluetooth Precision Trackpad** is listed. Then go to **Settings → Bluetooth & devices → Touchpad** and check that two-finger scrolling works in Windows before you run this app.
 
-## Install
+## Setup
 
-1. Go to the [Releases](../../releases) page and download `SynergyTouchpadScroll.exe`. It's self-contained, so you don't need to install .NET.
-2. Put it anywhere you like and run it.
-3. *(Optional)* To start it with Windows, press `Win + R`, type `shell:startup`, and put a shortcut to the .exe in that folder.
+### 1. Windows (the PC with the trackpad)
 
-Windows SmartScreen may warn you because the app isn't code-signed. Click **More info → Run anyway**, or build it yourself from source (below).
+1. Download `SynergyTouchpadScroll.exe` from the [Releases](../../releases) page. It's self-contained, so you don't need to install .NET.
+2. Run it. Windows SmartScreen may warn you because the app isn't code-signed: click **More info → Run anyway**.
+3. For Companion mode, allow the Mac to connect through the firewall. Run this in an **admin** Command Prompt, using your Mac's IP address:
+   ```cmd
+   netsh advfirewall firewall add rule name="Synergy Magic Trackpad Bridge" dir=in action=allow protocol=TCP localport=54321 remoteip=YOUR_MAC_IP profile=private
+   ```
+   `remoteip` and `profile=private` limit the rule to your Mac on your home network. Without them, any device on any network could reach the port.
 
-## Usage
+### 2. Mac (the Synergy client), for Companion mode
 
-The settings window opens on first launch. Close it or click **Hide to System Tray**, and the app keeps running in the tray. Double-click the tray icon to bring the settings back, or right-click → **Exit** to quit.
+1. Install the Quartz bindings:
+   ```bash
+   pip3 install pyobjc-framework-Quartz
+   ```
+2. In `macos/mac_receiver.py`, set `WINDOWS_SERVER_IP` to your Windows PC's IP address, then run:
+   ```bash
+   python3 macos/mac_receiver.py
+   ```
+3. Give **Terminal** (or `python3`) Accessibility permission: **System Settings → Privacy & Security → Accessibility**.
+4. Click **Test Mac Connection** in the Windows app. Your Mac should open Mission Control and scroll slightly.
+
+## Settings
+
+Open the settings by double-clicking the tray icon. Right-click the icon → **Exit** to quit.
 
 | Setting | What it does |
 |---|---|
-| Enable Touchpad Scroll Bridge | Master on/off switch |
-| Invert Vertical Scroll | Flip up/down ("natural" scrolling) |
-| Invert Horizontal Scroll | Flip left/right |
-| Scroll Speed | How far the page moves per finger movement |
-| Smoothness | Smaller, more frequent scroll steps (smooth) vs. larger, chunkier ones (classic wheel clicks) |
-| Force Active on Windows too | Skip auto-pause and always convert. Useful for troubleshooting. |
+| Enable Touchpad Bridge | Master on/off switch |
+| Use Mac TCP Pixel Companion | Companion mode on; off = wheel fallback mode |
+| TCP Bridge Port | Port the Mac connects to (default `54321`; restart the app after changing it) |
+| Invert Vertical / Horizontal Scroll | Flip scroll directions |
+| Scroll Sensitivity | How far the page moves per finger movement |
+| Dynamic Scroll Acceleration | Gentle when slow, faster when you flick |
+| Momentum / Coasting Length | Glide after lifting your fingers, and for how long |
+| 3-Finger Swipes / Pinch-to-Zoom | Turn each gesture on or off |
+| Start Minimized | Open straight to the tray instead of showing this window |
+| Start with Windows | Launch automatically at sign-in, minimized |
+| Only allow Mac at IP | Refuse companion connections from any other device (blank = allow any) |
+| Force Active on Windows too | Skip auto-pause (troubleshooting) |
 
-Settings are saved to `%APPDATA%\SynergyTouchpadScroll\settings.json`.
-
-## How it works
-
-1. The app registers for raw input from the touchpad (HID usage page `0x0D`, usage `0x05`) and reads each contact's position from the touchpad report.
-2. It decides you're "on the remote machine" when the Windows cursor is hidden (Synergy hides it when you cross over) or when the Synergy/Deskflow/Barrier window is in the foreground.
-3. When exactly two fingers are down, it tracks how far their midpoint moves and sends that as mouse-wheel events with `SendInput`. Synergy then forwards them to the other computer.
+Settings are saved to `%APPDATA%\SynergyTouchpadScroll\settings.json` and carry over when you update or move the `.exe`. "Start with Windows" is stored in your user startup list. You can also turn it off from Task Manager's **Startup apps** tab.
 
 ## Troubleshooting
 
-- **Nothing happens on the remote machine.** Check that the status in the settings window shows **ACTIVE** when your cursor is on the other computer. If it stays on *Paused*, try the **Force Active** option to confirm the scrolling itself works.
-- **Status is ACTIVE but there's no scrolling.** Your trackpad may not be reporting as a Precision Touchpad, or it may use a different report layout. Please open an issue with your trackpad model and driver.
-- **Scrolling happens twice.** Make sure only one copy is running (the app now blocks a second copy).
+- **Status stays on "Paused" when the cursor is on the Mac.** Try **Force Active** to confirm scrolling works at all, and open an issue if detection fails with your Synergy version.
+- **"Waiting for mac_receiver.py".** Make sure the script is running on the Mac, `WINDOWS_SERVER_IP` is right, and the firewall rule above exists.
+- **"Rejected connection from…".** The Mac's IP doesn't match **Only allow Mac at IP**. Macs sometimes get a new IP: update the setting, or reserve an address for the Mac in your router.
+- **"TCP Server Error".** Another program is using the port. Pick a different port, restart the app, and update the Mac script and firewall rule to match.
+- **"Already running".** Only one copy can run at once. Look for the icon in the system tray (it may be under the **^** arrow).
 
 ## Build from source
 
@@ -82,17 +113,9 @@ git clone https://github.com/MichaelNdudim/SynergyTouchpadScroll.git
 cd SynergyTouchpadScroll
 dotnet run --project src
 
-# or build a standalone .exe:
+# standalone .exe:
 dotnet publish src -c Release -r win-x64 --self-contained true -p:PublishSingleFile=true -o publish
 ```
-
-## Contributing
-
-Issues and pull requests are welcome, especially:
-
-- Support for more gestures (pinch-to-zoom, three-finger swipes)
-- Support for other trackpads and drivers
-- A proper tray icon
 
 ## License
 
