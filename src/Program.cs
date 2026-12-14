@@ -126,6 +126,10 @@ public class TouchpadBridge : NativeWindow, IDisposable
     private long _lastTouchTicks = 0;
     private bool _isCoasting = false;
 
+    // Pixel mode sends scrolls to the Mac script; otherwise scrolls go through
+    // Synergy as wheel steps (and TCP, if on, carries only gestures).
+    private bool UsePixelScroll => _settings.UseMacCompanion && !_settings.ScrollThroughSynergy;
+
     public string CurrentStatus { get; private set; } = "Paused (Cursor on Windows)";
     public bool IsActiveOnRemote { get; private set; } = false;
     public int PacketsSentCount { get; private set; } = 0;
@@ -314,7 +318,7 @@ public class TouchpadBridge : NativeWindow, IDisposable
             return;
         }
 
-        if (_settings.UseMacCompanion)
+        if (UsePixelScroll)
         {
             _subPixelX += MillimetersToMacPoints(_velMmX, _velMmX);
             _subPixelY += MillimetersToMacPoints(_velMmY, _velMmY);
@@ -351,7 +355,9 @@ public class TouchpadBridge : NativeWindow, IDisposable
         while (Math.Abs(_accumWheelX) >= threshold)
         {
             int step = _accumWheelX > 0 ? emittedDelta : -emittedDelta;
-            SendWheel(step, horizontal: true);
+            // Windows' horizontal wheel runs opposite to the Mac's, so flip it
+            // to match the direction pixel mode uses.
+            SendWheel(-step, horizontal: true);
             _accumWheelX -= (_accumWheelX > 0 ? threshold : -threshold);
         }
     }
@@ -367,7 +373,9 @@ public class TouchpadBridge : NativeWindow, IDisposable
         bool onMac = CheckIsOnMacBook();
         IsActiveOnRemote = onMac;
         CurrentStatus = onMac
-            ? (_settings.UseMacCompanion ? "ACTIVE (1:1 Mac Pixel Mode)" : "ACTIVE (Synergy Wheel Fallback)")
+            ? (UsePixelScroll ? "ACTIVE (1:1 Mac Pixel Mode)"
+               : _settings.UseMacCompanion ? "ACTIVE (Synergy Scroll + Mac Gestures)"
+               : "ACTIVE (Synergy Wheel Fallback)")
             : "Paused (Cursor on Windows)";
         if (!onMac)
         {
@@ -466,7 +474,7 @@ public class TouchpadBridge : NativeWindow, IDisposable
                 double frameScale = 16.0 / dt;
                 _velMmX = (_velMmX * 0.55) + (moveMmX * frameScale * 0.45);
                 _velMmY = (_velMmY * 0.55) + (moveMmY * frameScale * 0.45);
-                if (_settings.UseMacCompanion)
+                if (UsePixelScroll)
                 {
                     _subPixelX += MillimetersToMacPoints(moveMmX, _velMmX);
                     _subPixelY += MillimetersToMacPoints(moveMmY, _velMmY);

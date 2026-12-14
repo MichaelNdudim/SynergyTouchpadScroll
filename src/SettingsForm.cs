@@ -14,6 +14,9 @@ public class AppSettings
     // to refuse connections from anything else on the network.
     public string MacIpAddress { get; set; } = "";
     public int TcpPort { get; set; } = 54321;
+    // With the Mac companion on: scroll through Synergy (same speed and feel as
+    // companion off) and use TCP only for gestures. Off = 1:1 pixel scrolling.
+    public bool ScrollThroughSynergy { get; set; } = true;
 
     public bool InvertVertical { get; set; } = false;
     public bool InvertHorizontal { get; set; } = false;
@@ -94,7 +97,7 @@ public class SettingsForm : Form
         _bridge = bridge;
 
         Text = "Synergy Magic Trackpad Bridge";
-        Size = new Size(490, 710);
+        Size = new Size(490, 740);
         Icon = AppIcon.Get();
         FormBorderStyle = FormBorderStyle.FixedDialog;
         MaximizeBox = false;
@@ -105,7 +108,7 @@ public class SettingsForm : Form
             Dock = DockStyle.Fill,
             Padding = new Padding(16),
             ColumnCount = 2,
-            RowCount = 17
+            RowCount = 18
         };
         layout.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 45));
         layout.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 55));
@@ -130,6 +133,10 @@ public class SettingsForm : Form
         layout.Controls.Add(chkCompanion, 0, 2);
         layout.SetColumnSpan(chkCompanion, 2);
 
+        var chkSynergyScroll = new CheckBox { Text = "Scroll through Synergy (same feel as TCP off; untick for 1:1 pixel)", Checked = s.ScrollThroughSynergy, AutoSize = true, Enabled = s.UseMacCompanion };
+        layout.Controls.Add(chkSynergyScroll, 0, 3);
+        layout.SetColumnSpan(chkSynergyScroll, 2);
+
         var lblPort = new Label { Text = "TCP Bridge Port (restart to apply):", AutoSize = true, Anchor = AnchorStyles.Left, Enabled = s.UseMacCompanion };
         var numPort = new NumericUpDown { Minimum = 1024, Maximum = 65535, Value = Math.Clamp(s.TcpPort, 1024, 65535), Dock = DockStyle.Left, Width = 100, Enabled = s.UseMacCompanion };
         numPort.ValueChanged += (_, _) => { s.TcpPort = (int)numPort.Value; s.Save(); };
@@ -138,19 +145,20 @@ public class SettingsForm : Form
             s.UseMacCompanion = chkCompanion.Checked;
             lblPort.Enabled = s.UseMacCompanion;
             numPort.Enabled = s.UseMacCompanion;
+            chkSynergyScroll.Enabled = s.UseMacCompanion;
             s.Save();
         };
-        layout.Controls.Add(lblPort, 0, 3);
-        layout.Controls.Add(numPort, 1, 3);
+        layout.Controls.Add(lblPort, 0, 4);
+        layout.Controls.Add(numPort, 1, 4);
 
         var chkInvV = new CheckBox { Text = "Invert Vertical Scroll (Natural Scrolling)", Checked = s.InvertVertical, AutoSize = true };
         chkInvV.CheckedChanged += (_, _) => { s.InvertVertical = chkInvV.Checked; s.Save(); };
-        layout.Controls.Add(chkInvV, 0, 4);
+        layout.Controls.Add(chkInvV, 0, 5);
         layout.SetColumnSpan(chkInvV, 2);
 
         var chkInvH = new CheckBox { Text = "Invert Horizontal Scroll", Checked = s.InvertHorizontal, AutoSize = true };
         chkInvH.CheckedChanged += (_, _) => { s.InvertHorizontal = chkInvH.Checked; s.Save(); };
-        layout.Controls.Add(chkInvH, 0, 5);
+        layout.Controls.Add(chkInvH, 0, 6);
         layout.SetColumnSpan(chkInvH, 2);
 
         var lblSpeed = new Label { Text = $"Scroll Sensitivity: {s.ScrollSpeed}%", AutoSize = true, Anchor = AnchorStyles.Left };
@@ -161,16 +169,21 @@ public class SettingsForm : Form
             lblSpeed.Text = $"Scroll Sensitivity: {s.ScrollSpeed}%";
             s.Save();
         };
-        layout.Controls.Add(lblSpeed, 0, 6);
-        layout.Controls.Add(trkSpeed, 1, 6);
+        layout.Controls.Add(lblSpeed, 0, 7);
+        layout.Controls.Add(trkSpeed, 1, 7);
 
         var chkAccel = new CheckBox { Text = "Enable Dynamic Scroll Acceleration (Fine slow, fast flick)", Checked = s.AccelerationEnabled, AutoSize = true };
         chkAccel.CheckedChanged += (_, _) => { s.AccelerationEnabled = chkAccel.Checked; s.Save(); };
-        layout.Controls.Add(chkAccel, 0, 7);
+        // Acceleration only applies to 1:1 pixel scrolling.
+        void UpdateAccelEnabled() => chkAccel.Enabled = s.UseMacCompanion && !s.ScrollThroughSynergy;
+        UpdateAccelEnabled();
+        chkCompanion.CheckedChanged += (_, _) => UpdateAccelEnabled();
+        chkSynergyScroll.CheckedChanged += (_, _) => { s.ScrollThroughSynergy = chkSynergyScroll.Checked; s.Save(); UpdateAccelEnabled(); };
+        layout.Controls.Add(chkAccel, 0, 8);
         layout.SetColumnSpan(chkAccel, 2);
 
         var chkInertia = new CheckBox { Text = "Enable Momentum / Coasting After Release", Checked = s.InertiaEnabled, AutoSize = true };
-        layout.Controls.Add(chkInertia, 0, 8);
+        layout.Controls.Add(chkInertia, 0, 9);
         layout.SetColumnSpan(chkInertia, 2);
 
         var lblInertia = new Label { Text = $"Coasting Length: {s.InertiaStrength}%", AutoSize = true, Anchor = AnchorStyles.Left, Enabled = s.InertiaEnabled };
@@ -188,22 +201,22 @@ public class SettingsForm : Form
             trkInertia.Enabled = s.InertiaEnabled;
             s.Save();
         };
-        layout.Controls.Add(lblInertia, 0, 9);
-        layout.Controls.Add(trkInertia, 1, 9);
+        layout.Controls.Add(lblInertia, 0, 10);
+        layout.Controls.Add(trkInertia, 1, 10);
 
         var chk3Finger = new CheckBox { Text = "3-Finger Swipes (Spaces / Mission Control / Exposé)", Checked = s.EnableThreeFingerSwipes, AutoSize = true };
         chk3Finger.CheckedChanged += (_, _) => { s.EnableThreeFingerSwipes = chk3Finger.Checked; s.Save(); };
-        layout.Controls.Add(chk3Finger, 0, 10);
+        layout.Controls.Add(chk3Finger, 0, 11);
         layout.SetColumnSpan(chk3Finger, 2);
 
         var chkPinch = new CheckBox { Text = "2-Finger Pinch-to-Zoom (Cmd + / Cmd -)", Checked = s.EnablePinchZoom, AutoSize = true };
         chkPinch.CheckedChanged += (_, _) => { s.EnablePinchZoom = chkPinch.Checked; s.Save(); };
-        layout.Controls.Add(chkPinch, 0, 11);
+        layout.Controls.Add(chkPinch, 0, 12);
         layout.SetColumnSpan(chkPinch, 2);
 
         var chkMinimized = new CheckBox { Text = "Start Minimized in System Tray on Launch", Checked = s.StartMinimized, AutoSize = true };
         chkMinimized.CheckedChanged += (_, _) => { s.StartMinimized = chkMinimized.Checked; s.Save(); };
-        layout.Controls.Add(chkMinimized, 0, 12);
+        layout.Controls.Add(chkMinimized, 0, 13);
         layout.SetColumnSpan(chkMinimized, 2);
 
         // Start with Windows: stored in the registry (HKCU\...\Run), not in
@@ -218,7 +231,7 @@ public class SettingsForm : Form
                 chkStartup.Checked = StartupManager.IsEnabled();
             }
         };
-        layout.Controls.Add(chkStartup, 0, 13);
+        layout.Controls.Add(chkStartup, 0, 14);
         layout.SetColumnSpan(chkStartup, 2);
 
         var lblMacIp = new Label { Text = "Only allow Mac at IP (blank = any):", AutoSize = true, Anchor = AnchorStyles.Left, Enabled = s.UseMacCompanion };
@@ -240,8 +253,8 @@ public class SettingsForm : Form
             lblMacIp.Enabled = chkCompanion.Checked;
             txtMacIp.Enabled = chkCompanion.Checked;
         };
-        layout.Controls.Add(lblMacIp, 0, 14);
-        layout.Controls.Add(txtMacIp, 1, 14);
+        layout.Controls.Add(lblMacIp, 0, 15);
+        layout.Controls.Add(txtMacIp, 1, 15);
 
         _debugLabel = new Label
         {
@@ -250,16 +263,16 @@ public class SettingsForm : Form
             ForeColor = Color.DarkSlateGray,
             Padding = new Padding(0, 4, 0, 6)
         };
-        layout.Controls.Add(_debugLabel, 0, 15);
+        layout.Controls.Add(_debugLabel, 0, 16);
         layout.SetColumnSpan(_debugLabel, 2);
 
         var btnTest = new Button { Text = "Test Mac Connection", AutoSize = true, Anchor = AnchorStyles.Left };
         btnTest.Click += (_, _) => _bridge.SendTestPacket();
-        layout.Controls.Add(btnTest, 0, 16);
+        layout.Controls.Add(btnTest, 0, 17);
 
         var btnHide = new Button { Text = "Hide to System Tray", AutoSize = true, Anchor = AnchorStyles.Right };
         btnHide.Click += (_, _) => Hide();
-        layout.Controls.Add(btnHide, 1, 16);
+        layout.Controls.Add(btnHide, 1, 17);
 
         Controls.Add(layout);
 

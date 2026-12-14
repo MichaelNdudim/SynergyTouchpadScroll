@@ -11,7 +11,7 @@ This small tray app fixes that. It reads the trackpad's raw multi-touch data on 
 | | **Mac Companion mode** (recommended) | **Wheel fallback mode** |
 |---|---|---|
 | Needs anything on the Mac? | Yes: the small `mac_receiver.py` script | No |
-| Scrolling | Smooth, pixel-precise, with momentum | Mouse-wheel steps, forwarded by Synergy |
+| Scrolling | Through Synergy by default (same feel as fallback), or pixel-precise | Mouse-wheel steps, forwarded by Synergy |
 | Pinch-to-zoom, 3-finger swipes | ✅ | ❌ |
 | Works with a non-Mac client | ❌ | ✅ |
 
@@ -83,10 +83,11 @@ Open the settings by double-clicking the tray icon. Right-click the icon → **E
 |---|---|
 | Enable Touchpad Bridge | Master on/off switch |
 | Use Mac TCP Pixel Companion | Companion mode on; off = wheel fallback mode |
+| Scroll through Synergy | Companion mode only. On (default): scrolling goes through Synergy exactly like fallback mode, and TCP carries only gestures. Off: 1:1 pixel scrolling sent to the Mac script |
 | TCP Bridge Port | Port the Mac connects to (default `54321`; restart the app after changing it) |
 | Invert Vertical / Horizontal Scroll | Flip scroll directions |
 | Scroll Sensitivity | How far the page moves per finger movement |
-| Dynamic Scroll Acceleration | Gentle when slow, faster when you flick |
+| Dynamic Scroll Acceleration | Gentle when slow, faster when you flick (pixel scrolling only) |
 | Momentum / Coasting Length | Glide after lifting your fingers, and for how long |
 | 3-Finger Swipes / Pinch-to-Zoom | Turn each gesture on or off |
 | Start Minimized | Open straight to the tray instead of showing this window |
