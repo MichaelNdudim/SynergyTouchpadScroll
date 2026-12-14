@@ -55,7 +55,7 @@ Apple doesn't offer this driver as a separate download: it's inside the **Boot C
 ### 1. Windows (the PC with the trackpad)
 
 1. Download `SynergyTouchpadScroll.exe` from the [Releases](../../releases) page. It's self-contained, so you don't need to install .NET.
-2. Run it. Windows SmartScreen may warn you because the app isn't code-signed: click **More info → Run anyway**.
+2. Run it. Because the app isn't code-signed yet, Windows may show **"Windows protected your PC"** with **Unknown publisher**. Click **More info**, then **Run anyway**. Or, before opening it, right-click the exe → **Properties** → tick **Unblock** → **OK**. You only need to do this once per download.
 3. For Companion mode, allow the Mac to connect through the firewall. Run this in an **admin** Command Prompt, using your Mac's IP address:
    ```cmd
    netsh advfirewall firewall add rule name="Synergy Magic Trackpad Bridge" dir=in action=allow protocol=TCP localport=54321 remoteip=YOUR_MAC_IP profile=private
@@ -103,6 +103,7 @@ Settings are saved to `%APPDATA%\SynergyTouchpadScroll\settings.json` and carry 
 - **"Waiting for mac_receiver.py".** Make sure the script is running on the Mac, `WINDOWS_SERVER_IP` is right, and the firewall rule above exists.
 - **"Rejected connection from…".** The Mac's IP doesn't match **Only allow Mac at IP**. Macs sometimes get a new IP: update the setting, or reserve an address for the Mac in your router.
 - **"TCP Server Error".** Another program is using the port. Pick a different port, restart the app, and update the Mac script and firewall rule to match.
+- **"Windows protected your PC" / "Unknown publisher".** This is SmartScreen warning about an unsigned download, not a problem with the app. Click **More info → Run anyway**, or unblock the file in its Properties (see [Setup](#1-windows-the-pc-with-the-trackpad)).
 - **"Already running".** Only one copy can run at once. Look for the icon in the system tray (it may be under the **^** arrow).
 
 ## Build from source
